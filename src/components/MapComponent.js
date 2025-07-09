@@ -355,6 +355,7 @@ function MapEvents({ setCenter, setZoom }) {
 export default function MapComponent({ onExpand, isExpanded = false }) {
   const [isMounted, setIsMounted] = useState(false);
   const [showShading, setShowShading] = useState(false);
+  const [mapType, setMapType] = useState('gsi'); // 'gsi' または 'google'
   const [center, setCenter] = useState({ lat: 35.6895, lng: 139.6917 });
   const [zoom, setZoom] = useState(13);
   const [municipalities, setMunicipalities] = useState({});
@@ -431,11 +432,18 @@ export default function MapComponent({ onExpand, isExpanded = false }) {
           console.log('Map instance created:', mapInstance);
         }}
       >
-        <TileLayer
-          attribution='&copy; <a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>'
-          url="https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png"
-        />
-        {showShading && (
+        {mapType === 'gsi' ? (
+          <TileLayer
+            attribution='&copy; <a href="https://maps.gsi.go.jp/development/ichiran.html">国土地理院</a>'
+            url="https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png"
+          />
+        ) : (
+          <TileLayer
+            attribution='&copy; <a href="https://www.google.com/maps">Google Maps</a>'
+            url="https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}"
+          />
+        )}
+        {showShading && mapType === 'gsi' && (
           <TileLayer className={styles.shadingLayer} 
             url="https://cyberjapandata.gsi.go.jp/xyz/hillshademap/{z}/{x}/{y}.png"
             // attribution="&copy; 国土地理院 陰影起伏図"
@@ -449,8 +457,8 @@ export default function MapComponent({ onExpand, isExpanded = false }) {
       <CoordinatePanel center={center} zoom={zoom} municipalities={municipalities} panelRef={panelRef} />
       <button
         className={styles.shadingButton}
-        onClick={() => setShowShading(s => !s)}
-        aria-pressed={showShading}
+        onClick={() => setMapType(type => type === 'gsi' ? 'google' : 'gsi')}
+        aria-pressed={mapType === 'google'}
         style={{
           position: 'absolute',
           right: window.innerWidth <= 768 ? 5 : 10,
@@ -462,8 +470,46 @@ export default function MapComponent({ onExpand, isExpanded = false }) {
           display: panelBottom === 0 ? 'none' : undefined
         }}
       >
+        {mapType === 'gsi' ? 'Google Mapに切り替え' : '地理院地図に切り替え'}
+      </button>
+      <button
+        className={styles.shadingButton}
+        onClick={() => setShowShading(s => !s)}
+        aria-pressed={showShading}
+        style={{
+          position: 'absolute',
+          right: window.innerWidth <= 768 ? 5 : 10,
+          top: panelBottom + (mapType === 'gsi' ? 50 : 0),
+          width: window.innerWidth <= 768 ? 'auto' : 200,
+          minWidth: window.innerWidth <= 768 ? 150 : undefined,
+          maxWidth: window.innerWidth <= 768 ? 'calc(100vw - 40px)' : undefined,
+          zIndex: 1001,
+          display: panelBottom === 0 || mapType === 'google' ? 'none' : undefined
+        }}
+      >
         {showShading ? '陰影起伏図を非表示' : '陰影起伏図を合成'}
       </button>
+      {mapType === 'google' && (
+        <button
+          className={styles.shadingButton}
+          onClick={() => {
+            const streetViewUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${center.lat},${center.lng}`;
+            window.open(streetViewUrl, '_blank', 'noopener,noreferrer');
+          }}
+          style={{
+            position: 'absolute',
+            right: window.innerWidth <= 768 ? 5 : 10,
+            top: panelBottom + 50,
+            width: window.innerWidth <= 768 ? 'auto' : 200,
+            minWidth: window.innerWidth <= 768 ? 150 : undefined,
+            maxWidth: window.innerWidth <= 768 ? 'calc(100vw - 40px)' : undefined,
+            zIndex: 1001,
+            display: panelBottom === 0 ? 'none' : undefined
+          }}
+        >
+          📷 ストリートビュー
+        </button>
+      )}
     </div>
   );
 } 
